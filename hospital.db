@@ -1,0 +1,112 @@
+CREATE TABLE patients (
+    patient_id INT PRIMARY KEY,
+    patient_name VARCHAR(100),
+    gender VARCHAR(20),
+    date_of_birth DATE,
+    blood_group VARCHAR(10),
+    phone VARCHAR(50),
+    city VARCHAR(100),
+    age INT,
+    age_group VARCHAR(30)
+);
+
+CREATE TABLE departments (
+    department_id INT PRIMARY KEY,
+    department_name VARCHAR(100),
+    floor_number INT
+);
+
+CREATE TABLE doctors (
+    doctor_id INT PRIMARY KEY,
+    doctor_name VARCHAR(100),
+    department_id INT,
+    consultation_fee NUMERIC(10, 2)
+);
+
+CREATE TABLE admissions (
+    admission_id INT PRIMARY KEY,
+    patient_id INT,
+    doctor_id INT,
+    admission_date DATE,
+    room_type VARCHAR(50),
+    discharge_date DATE,
+    length_of_stay INT
+);
+
+CREATE TABLE treatments (
+    treatment_id INT PRIMARY KEY,
+    admission_id INT,
+    treatment_type VARCHAR(100),
+    treatment_cost NUMERIC(12, 2),
+    medicine_cost NUMERIC(12, 2),
+    lab_cost NUMERIC(12, 2)
+);
+
+CREATE TABLE billing (
+    admission_id INT PRIMARY KEY,
+    total_bill NUMERIC(12, 2),
+    insurance_cover NUMERIC(12, 2),
+    final_amount_payable NUMERIC(12, 2),
+    payment_mode VARCHAR(50),
+    emi_months INT,
+    monthly_emi NUMERIC(12, 2),
+    payment_status VARCHAR(30)
+);
+
+CREATE TABLE calendar (
+    date DATE PRIMARY KEY,
+    month VARCHAR(20),
+    month_no INT,
+    quarter VARCHAR(10),
+    year INT
+);
+
+
+--  Verify core KPIs against Python results
+SELECT 
+    COUNT(DISTINCT a.patient_id) AS total_patients,
+    COUNT(a.admission_id) AS total_admissions,
+    ROUND(AVG(a.length_of_stay), 2) AS avg_stay_days,
+    SUM(b.total_bill) AS total_billed_amount,
+    SUM(b.final_amount_payable) AS total_net_payable
+FROM admissions a
+JOIN billing b ON a.admission_id = b.admission_id;
+
+
+--  Department-wise admissions, avg stay, and net revenue
+SELECT 
+    d.department_name,
+    COUNT(a.admission_id) AS total_admissions,
+    ROUND(AVG(a.length_of_stay), 2) AS avg_stay_days,
+    SUM(b.final_amount_payable) AS net_revenue
+FROM departments d
+JOIN doctors doc ON d.department_id = doc.department_id
+JOIN admissions a ON doc.doctor_id = a.doctor_id
+JOIN billing b ON a.admission_id = b.admission_id
+GROUP BY d.department_name
+ORDER BY net_revenue DESC;
+
+SELECT COUNT(*) AS total_registered_patients FROM patients;
+
+-- Compare admissions, stay duration, and revenue by room type
+SELECT 
+    a.room_type,
+    COUNT(a.admission_id) AS total_admissions,
+    ROUND(AVG(a.length_of_stay), 2) AS avg_stay_days,
+    ROUND(AVG(b.total_bill), 2) AS avg_bill_amount,
+    SUM(b.final_amount_payable) AS net_revenue
+FROM admissions a
+JOIN billing b ON a.admission_id = b.admission_id
+GROUP BY a.room_type
+ORDER BY total_admissions DESC;
+
+
+--  Check Paid vs Pending revenue across payment modes
+SELECT 
+    payment_status,
+    payment_mode,
+    COUNT(admission_id) AS total_bills,
+    SUM(final_amount_payable) AS total_payable_amount
+FROM billing
+GROUP BY payment_status, payment_mode
+ORDER BY payment_status, total_payable_amount DESC;
