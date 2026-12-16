@@ -22,7 +22,7 @@ An end-to-end healthcare analytics project analyzing **10,000 registered patient
 
 ### Dashboard Previews
 ![Executive Overview](overview.jpeg)
-![Clinical Operations](clinical_operations.jpeg)
+![Clinical Operations](clinical_operation.jpeg)
 ![Revenue and Billing](revenue_billing.jpeg)
 ![Doctor Performance](doctor_performance.jpeg)
 
